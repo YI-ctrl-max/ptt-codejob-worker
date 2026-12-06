@@ -1,0 +1,43 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ptt-codejob",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // 每 30 分鐘抓一次 (UTC 時間的 cron 語法)
+  "triggers": { "crons": ["*/30 * * * *"] },
+
+  // Cloudflare Workers AI：打分用的大語言模型 (免費方案每天 10,000 Neurons)
+  "ai": { "binding": "AI" },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ptt-codejob",
+      // 執行 `npx wrangler d1 create ptt-codejob` 後把輸出的 database_id 貼在這裡
+      "database_id": "1b25db53-c3af-46dc-9e14-e461388d795f"
+    }
+  ],
+
+  "vars": {
+    // 打分用的模型 (Workers AI 模型 ID)。Qwen3 中文好又省額度；
+    // 想試別的可改成 "@cf/meta/llama-3.3-70b-instruct-fp8-fast" (較貴，免費額度一天約 60 篇)
+    "MODEL": "@cf/qwen/qwen3-30b-a3b-fp8",
+    // 每次執行最多往前翻幾頁列表
+    "MAX_PAGES": "2",
+    // 每次執行最多抓幾篇新文章內文
+    "MAX_NEW_PER_RUN": "15",
+    // 每次執行最多送幾篇給大語言模型打分
+    "MAX_SCORE_PER_RUN": "8",
+    // 管理員帳號建立時的預設接案背景 (之後每位會員在網頁「設定」各自修改)
+    "PROFILE": "我是台灣的自由接案者，主要會 Python，擅長爬蟲、資料整理、Excel / Google 試算表自動化、LINE Bot、串接各種 API；也能做簡單的前端 (HTML / CSS / JavaScript 的小型網站或後台頁面)，以及會員註冊、帳號密碼登入、需登入才能看的保護頁面這類基本功能。經驗還在累積中，想多接案建立作品集。偏好：完全遠端、需求明確、1 到 2 週內可完成的小型案件，預算 5 千元以上即可，時間彈性。不接：App 原生開發、大型系統或長期維護、需要到場駐點、複雜 UI/UX 設計、遊戲外掛、作業代寫。"
+  },
+
+  "observability": { "enabled": true }
+
+  // 秘密值請用指令設定，不要寫在這個檔案：
+  //   npx wrangler secret put DATA_KEY     (個資加密金鑰，務必備份)
+  //   npx wrangler secret put ADMIN_EMAIL  (第一個用此 Email 註冊者成為管理員)
+  //   npx wrangler secret put RUN_TOKEN    (手動觸發 /run 的密碼)
+}
